@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../Dockerfile.backend.test
+    ports:
+      - "3000:3000"
+    environment:
+      - TODO_APP_PORT=3000
+      - TODO_APP_NODE_ENV=test
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../Dockerfile.frontend.test
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  integration-tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.tests
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      - TODO_APP_BACKEND_URL=http://backend:3000
+    command: npm run test:integration
+    volumes:
+      - ./test-results:/app/test-results
+    profiles:
+      - integration
+
+  e2e-tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.tests
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    environment:
+      - TODO_APP_BACKEND_URL=http://backend:3000
+      - TODO_APP_FRONTEND_URL=http://frontend:8080
+    command: npm run test:e2e
+    volumes:
+      - ./test-results:/app/test-results
+    profiles:
+      - e2e

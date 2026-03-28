@@ -1,0 +1,18 @@
+{
+  "name": "prototype-1",
+  "version": "1.0.0",
+  "description": "Todo list application with E2E and integration test suites",
+  "private": true,
+  "scripts": {
+    "test:integration": "jest --config tests/integration/jest.config.js --runInBand",
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.js",
+    "test:smoke": "bash tests/smoke/smoke-test.sh",
+    "test": "npm run test:integration"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "jest-junit": "^16.0.0",
+    "supertest": "^6.3.4",
+    "@playwright/test": "^1.42.0"
+  }
+}

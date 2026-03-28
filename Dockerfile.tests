@@ -1,0 +1,14 @@
+FROM node:18-bookworm
+
+RUN npx playwright install --with-deps chromium
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+
+RUN mkdir -p /app/test-results
+
+CMD ["npm", "run", "test:integration"]
