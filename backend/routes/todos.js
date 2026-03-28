@@ -135,11 +135,11 @@ router.delete('/:id', (req, res, next) => {
 /**
  * Reset in-memory store to default state (for testing).
  */
-function resetStore() {
+function resetStore(userId) {
   todos.length = 0;
   todos.push(
-    { id: 1, text: 'Sample todo item', completed: false },
-    { id: 2, text: 'Another task', completed: true }
+    { id: 1, text: 'Sample todo item', completed: false, user_id: userId || 'test-user-id', created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+    { id: 2, text: 'Another task', completed: true, user_id: userId || 'test-user-id', created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
   );
   nextId = 3;
 }

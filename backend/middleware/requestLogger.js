@@ -4,7 +4,7 @@
  * @module middleware/requestLogger
  */
 
-const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
 const logger = require('../config/logger');
 
 /**
@@ -14,7 +14,7 @@ const logger = require('../config/logger');
  * @param {import('express').NextFunction} next
  */
 function requestLogger(req, res, next) {
-  const correlationId = req.headers['x-correlation-id'] || uuidv4();
+  const correlationId = req.headers['x-correlation-id'] || crypto.randomUUID();
   req.correlationId = correlationId;
   res.setHeader('X-Correlation-Id', correlationId);
 

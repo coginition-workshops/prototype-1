@@ -7,6 +7,7 @@ module.exports = {
   testMatch: ['**/*.test.js'],
   verbose: true,
   testTimeout: 15000,
+  transformIgnorePatterns: ['node_modules/(?!uuid)/'],
   reporters: [
     'default',
     [

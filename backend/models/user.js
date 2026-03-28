@@ -5,7 +5,7 @@
  */
 
 const bcrypt = require('bcryptjs');
-const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
 
 const SALT_ROUNDS = 10;
 
@@ -26,7 +26,7 @@ const refreshTokens = new Map();
  * @returns {Promise<Object>} Created user (without password_hash)
  */
 async function createUser(email, password) {
-  const id = uuidv4();
+  const id = crypto.randomUUID();
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
   const now = new Date().toISOString();
 

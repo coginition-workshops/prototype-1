@@ -1,4 +1,4 @@
-const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
 
 /**
  * Middleware to assign a correlation ID to each request.
@@ -6,7 +6,7 @@ const { v4: uuidv4 } = require('uuid');
  * Attaches the ID to req.correlationId and sets the response header.
  */
 const correlationId = (req, res, next) => {
-  const id = req.headers['x-correlation-id'] || uuidv4();
+  const id = req.headers['x-correlation-id'] || crypto.randomUUID();
   req.correlationId = id;
   res.setHeader('X-Correlation-ID', id);
   next();

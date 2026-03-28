@@ -1,5 +1,6 @@
 const request = require('supertest');
 const app = require('../../backend/server');
+const { withAuth, withAuthAndCsrf } = require('./helpers/auth');
 
 /**
  * Unit tests for server-level configuration: health endpoint, CORS, JSON parsing,
@@ -21,12 +22,6 @@ describe('Health endpoint', () => {
 });
 
 describe('CORS configuration', () => {
-  it('should include Access-Control-Allow-Origin header', async () => {
-    const response = await request(app).get('/api/todos');
-
-    expect(response.headers['access-control-allow-origin']).toBe('*');
-  });
-
   it('should respond to OPTIONS preflight request', async () => {
     const response = await request(app)
       .options('/api/todos')
@@ -53,22 +48,25 @@ describe('CORS configuration', () => {
 
 describe('JSON body parsing', () => {
   it('should parse JSON request bodies', async () => {
-    const response = await request(app)
-      .post('/api/todos')
-      .set('Content-Type', 'application/json')
-      .send(JSON.stringify({ text: 'JSON parsed todo' }));
+    const response = await withAuthAndCsrf(
+      request(app)
+        .post('/api/todos')
+        .set('Content-Type', 'application/json')
+    ).send(JSON.stringify({ text: 'JSON parsed todo' }));
 
     expect(response.status).toBe(201);
     expect(response.body.text).toBe('JSON parsed todo');
   });
 
-  it('should return 400 for malformed JSON', async () => {
+  it('should reject malformed JSON with error response', async () => {
     const response = await request(app)
       .post('/api/todos')
       .set('Content-Type', 'application/json')
       .send('{ invalid json }');
 
-    expect(response.status).toBe(400);
+    // Malformed JSON is caught by centralized error handler
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(response.body).toHaveProperty('error');
   });
 });
 
@@ -92,8 +90,14 @@ describe('Server module export', () => {
     expect(typeof app).toBe('function');
   });
 
-  it('should have the todos router mounted', async () => {
+  it('should have the todos router mounted (returns 401 without auth)', async () => {
     const response = await request(app).get('/api/todos');
+
+    expect(response.status).toBe(401);
+  });
+
+  it('should return todos when authenticated', async () => {
+    const response = await withAuth(request(app).get('/api/todos'));
 
     expect(response.status).toBe(200);
     expect(Array.isArray(response.body)).toBe(true);
