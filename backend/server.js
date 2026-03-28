@@ -14,7 +14,12 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-app.listen(PORT, () => {
-  console.log(`Backend server running on http://localhost:${PORT}`);
-  console.log(`API available at http://localhost:${PORT}/api/todos`);
-});
+/* istanbul ignore next */
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Backend server running on http://localhost:${PORT}`);
+    console.log(`API available at http://localhost:${PORT}/api/todos`);
+  });
+}
+
+module.exports = app;
