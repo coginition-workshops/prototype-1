@@ -1,0 +1,14 @@
+node_modules/
+.git/
+.github/
+.husky/
+.env
+.env.local
+.env.*.local
+*.log
+*.md
+!README.md
+k8s/
+tests/
+coverage/
+.DS_Store

@@ -1,7 +1,7 @@
 #!/bin/sh
 
 # Lint backend
-cd backend && npm run lint
+(cd backend && npm run lint)
 
 # Secret scanning - check for common secret patterns in staged files
 git diff --cached --name-only | xargs grep -l -E '(password|secret|api_key|token)\s*[:=]\s*["\x27][^"\x27]{8,}' 2>/dev/null && {
