@@ -1,0 +1,127 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: todo-backend
+    ports:
+      - "${TODO_APP_PORT:-3000}:3000"
+    environment:
+      TODO_APP_PORT: 3000
+      TODO_APP_DB_HOST: postgres
+      TODO_APP_DB_PORT: 5432
+      TODO_APP_DB_NAME: ${TODO_APP_DB_NAME:-todo_app}
+      TODO_APP_DB_USER: ${TODO_APP_DB_USER:-todo_user}
+      TODO_APP_DB_PASSWORD: ${TODO_APP_DB_PASSWORD:-todo_password}
+      TODO_APP_REDIS_URL: redis://redis:6379
+      TODO_APP_LOG_LEVEL: ${TODO_APP_LOG_LEVEL:-info}
+      TODO_APP_NODE_ENV: ${TODO_APP_NODE_ENV:-development}
+      TODO_APP_CORS_ORIGIN: ${TODO_APP_CORS_ORIGIN:-http://localhost:8080}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: todo-frontend
+    ports:
+      - "${TODO_APP_FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - app-network
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: todo-postgres
+    environment:
+      POSTGRES_DB: ${TODO_APP_DB_NAME:-todo_app}
+      POSTGRES_USER: ${TODO_APP_DB_USER:-todo_user}
+      POSTGRES_PASSWORD: ${TODO_APP_DB_PASSWORD:-todo_password}
+    ports:
+      - "${TODO_APP_DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TODO_APP_DB_USER:-todo_user} -d ${TODO_APP_DB_NAME:-todo_app}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - app-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: todo-redis
+    ports:
+      - "${TODO_APP_REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - app-network
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: todo-migrate
+    command: ["node", "migrations/runner.js", "migrate"]
+    environment:
+      TODO_APP_DB_HOST: postgres
+      TODO_APP_DB_PORT: 5432
+      TODO_APP_DB_NAME: ${TODO_APP_DB_NAME:-todo_app}
+      TODO_APP_DB_USER: ${TODO_APP_DB_USER:-todo_user}
+      TODO_APP_DB_PASSWORD: ${TODO_APP_DB_PASSWORD:-todo_password}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - app-network
+
+volumes:
+  postgres-data:
+  redis-data:
+
+networks:
+  app-network:
+    driver: bridge
