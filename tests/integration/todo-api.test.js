@@ -6,6 +6,7 @@
 
 const request = require('supertest');
 const app = require('../../backend/server');
+const { TEST_USER_ID, withAuth, withAuthAndCsrf } = require('../unit/helpers/auth');
 
 let server;
 
@@ -30,8 +31,8 @@ describe('Todo API - Full Lifecycle', () => {
   let createdTodoId;
 
   it('should create a new todo', async () => {
-    const response = await request(server)
-      .post('/api/todos')
+    const response = await withAuthAndCsrf(request(server)
+      .post('/api/todos'))
       .send({ text: 'Integration test todo' })
       .set('Content-Type', 'application/json');
 
@@ -44,7 +45,7 @@ describe('Todo API - Full Lifecycle', () => {
   });
 
   it('should read all todos including the created one', async () => {
-    const response = await request(server).get('/api/todos');
+    const response = await withAuth(request(server).get('/api/todos'));
 
     expect(response.status).toBe(200);
     expect(Array.isArray(response.body)).toBe(true);
@@ -56,7 +57,7 @@ describe('Todo API - Full Lifecycle', () => {
   });
 
   it('should toggle todo completion via PUT', async () => {
-    const response = await request(server).put(`/api/todos/${createdTodoId}`);
+    const response = await withAuthAndCsrf(request(server).put(`/api/todos/${createdTodoId}`));
 
     expect(response.status).toBe(200);
     expect(response.body.id).toBe(createdTodoId);
@@ -64,22 +65,22 @@ describe('Todo API - Full Lifecycle', () => {
   });
 
   it('should toggle todo back to incomplete', async () => {
-    const response = await request(server).put(`/api/todos/${createdTodoId}`);
+    const response = await withAuthAndCsrf(request(server).put(`/api/todos/${createdTodoId}`));
 
     expect(response.status).toBe(200);
     expect(response.body.completed).toBe(false);
   });
 
   it('should delete the todo', async () => {
-    const response = await request(server).delete(
+    const response = await withAuthAndCsrf(request(server).delete(
       `/api/todos/${createdTodoId}`
-    );
+    ));
 
     expect(response.status).toBe(204);
   });
 
   it('should no longer find the deleted todo', async () => {
-    const response = await request(server).get('/api/todos');
+    const response = await withAuth(request(server).get('/api/todos'));
 
     const found = response.body.find((todo) => todo.id === createdTodoId);
     expect(found).toBeUndefined();
@@ -87,41 +88,40 @@ describe('Todo API - Full Lifecycle', () => {
 });
 
 describe('Todo API - Error Scenarios', () => {
-  it('should create a todo even with missing text field (prototype behavior)', async () => {
-    const response = await request(server)
-      .post('/api/todos')
+  it('should reject a todo with missing text field (validation enforced)', async () => {
+    const response = await withAuthAndCsrf(request(server)
+      .post('/api/todos'))
       .send({})
       .set('Content-Type', 'application/json');
 
-    // Prototype has no validation — accepts undefined text
-    expect(response.status).toBe(201);
-    expect(response.body).toHaveProperty('id');
-    expect(response.body.completed).toBe(false);
+    // Validation middleware now requires text field
+    expect(response.status).toBe(400);
+    expect(response.body).toHaveProperty('error');
   });
 
   it('should return 404 when updating a non-existent todo', async () => {
-    const response = await request(server).put('/api/todos/999999');
+    const response = await withAuthAndCsrf(request(server).put('/api/todos/999999'));
 
     expect(response.status).toBe(404);
     expect(response.body).toHaveProperty('error');
   });
 
   it('should return 404 when deleting a non-existent todo', async () => {
-    const response = await request(server).delete('/api/todos/999999');
+    const response = await withAuthAndCsrf(request(server).delete('/api/todos/999999'));
 
     expect(response.status).toBe(404);
     expect(response.body).toHaveProperty('error');
   });
 
   it('should handle invalid (non-numeric) ID on PUT gracefully', async () => {
-    const response = await request(server).put('/api/todos/not-a-number');
+    const response = await withAuthAndCsrf(request(server).put('/api/todos/not-a-number'));
 
     // parseInt('not-a-number') returns NaN, no todo will match
     expect(response.status).toBe(404);
   });
 
   it('should handle invalid (non-numeric) ID on DELETE gracefully', async () => {
-    const response = await request(server).delete('/api/todos/not-a-number');
+    const response = await withAuthAndCsrf(request(server).delete('/api/todos/not-a-number'));
 
     expect(response.status).toBe(404);
   });
@@ -134,8 +134,8 @@ describe('Todo API - Multiple Operations', () => {
     const todoTexts = ['First task', 'Second task', 'Third task'];
 
     for (const text of todoTexts) {
-      const response = await request(server)
-        .post('/api/todos')
+      const response = await withAuthAndCsrf(request(server)
+        .post('/api/todos'))
         .send({ text })
         .set('Content-Type', 'application/json');
 
@@ -147,7 +147,7 @@ describe('Todo API - Multiple Operations', () => {
   });
 
   it('should list all created todos', async () => {
-    const response = await request(server).get('/api/todos');
+    const response = await withAuth(request(server).get('/api/todos'));
 
     expect(response.status).toBe(200);
 
@@ -159,7 +159,7 @@ describe('Todo API - Multiple Operations', () => {
 
   it('should delete all created todos', async () => {
     for (const todoId of createdIds) {
-      const response = await request(server).delete(`/api/todos/${todoId}`);
+      const response = await withAuthAndCsrf(request(server).delete(`/api/todos/${todoId}`));
       expect(response.status).toBe(204);
     }
   });

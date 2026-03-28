@@ -3,7 +3,13 @@
  * Generates valid JWT tokens and CSRF tokens for unit tests.
  */
 
-const jwt = require('jsonwebtoken');
+let jwt;
+try {
+  jwt = require('jsonwebtoken');
+} catch {
+  // When running from root (integration tests), resolve from backend/node_modules
+  jwt = require(require('path').resolve(__dirname, '../../../backend/node_modules/jsonwebtoken'));
+}
 const crypto = require('crypto');
 
 const TEST_USER_ID = 'test-user-id';
