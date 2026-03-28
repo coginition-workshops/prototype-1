@@ -3,30 +3,60 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simple Todo List</title>
+    <title>Todo List App</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
-        <h1>📝 Todo List</h1>
-        <p class="subtitle">Prototype-1 - Unproductionized Demo</p>
-        
-        <div class="add-todo">
-            <input 
-                type="text" 
-                id="todoInput" 
-                placeholder="Enter a new todo..."
-                autocomplete="off"
-            >
-            <button id="addBtn">Add</button>
+        <h1>Todo List</h1>
+        <p class="subtitle" id="subtitle">Productionized Todo App</p>
+
+        <!-- Auth Section -->
+        <div id="authSection">
+            <div id="authTabs" class="auth-tabs">
+                <button class="auth-tab active" id="loginTab" onclick="showAuthForm('login')">Login</button>
+                <button class="auth-tab" id="registerTab" onclick="showAuthForm('register')">Register</button>
+            </div>
+
+            <form id="loginForm" class="auth-form" onsubmit="handleLogin(event)">
+                <input type="email" id="loginEmail" placeholder="Email" required autocomplete="email">
+                <input type="password" id="loginPassword" placeholder="Password" required autocomplete="current-password">
+                <button type="submit" class="auth-btn">Login</button>
+            </form>
+
+            <form id="registerForm" class="auth-form hidden" onsubmit="handleRegister(event)">
+                <input type="email" id="registerEmail" placeholder="Email" required autocomplete="email">
+                <input type="password" id="registerPassword" placeholder="Password (min 8 chars, upper + lower + digit)" required autocomplete="new-password" minlength="8">
+                <input type="password" id="registerConfirm" placeholder="Confirm password" required autocomplete="new-password" minlength="8">
+                <button type="submit" class="auth-btn">Register</button>
+            </form>
         </div>
 
-        <div id="todoList" class="todo-list">
-            <!-- Todos will be rendered here -->
+        <!-- App Section (hidden until logged in) -->
+        <div id="appSection" class="hidden">
+            <div class="user-bar">
+                <span id="userEmail"></span>
+                <button id="logoutBtn" class="logout-btn" onclick="handleLogout()">Logout</button>
+            </div>
+
+            <div class="add-todo">
+                <input 
+                    type="text" 
+                    id="todoInput" 
+                    placeholder="Enter a new todo..."
+                    autocomplete="off"
+                    maxlength="500"
+                >
+                <button id="addBtn">Add</button>
+            </div>
+
+            <div id="todoList" class="todo-list">
+                <!-- Todos will be rendered here -->
+            </div>
         </div>
 
         <div class="status">
-            <span id="statusText">Loading...</span>
+            <span id="statusText">Please log in or register</span>
         </div>
     </div>
 

@@ -1,49 +1,135 @@
+/**
+ * Todo CRUD routes with user_id scoping.
+ * Uses in-memory storage designed for PostgreSQL migration.
+ * All data access patterns use parameterized-style queries for future DB compatibility.
+ * @module routes/todos
+ */
+
 const express = require('express');
+const { authenticate } = require('../middleware/auth');
+const { validateTodoCreate } = require('../middleware/validate');
+const { NotFoundError } = require('../utils/errors');
+
 const router = express.Router();
 
-let todos = [
-  { id: 1, text: 'Sample todo item', completed: false },
-  { id: 2, text: 'Another task', completed: true }
-];
+/** @type {Array<Object>} In-memory todo storage */
+const todos = [];
+let nextId = 1;
 
-let nextId = 3;
+/**
+ * Simulates: SELECT * FROM todos WHERE user_id = $1 ORDER BY created_at DESC
+ * @param {string} userId
+ * @returns {Array<Object>}
+ */
+function findTodosByUserId(userId) {
+  return todos.filter((todo) => todo.user_id === userId);
+}
 
-router.get('/', (req, res) => {
-  res.json(todos);
-});
+/**
+ * Simulates: SELECT * FROM todos WHERE id = $1 AND user_id = $2
+ * @param {number} id
+ * @param {string} userId
+ * @returns {Object|undefined}
+ */
+function findTodoByIdAndUserId(id, userId) {
+  return todos.find((todo) => todo.id === id && todo.user_id === userId);
+}
 
-router.post('/', (req, res) => {
-  const newTodo = {
+/**
+ * Simulates: INSERT INTO todos (id, text, completed, user_id) VALUES ($1, $2, $3, $4) RETURNING *
+ * @param {string} text
+ * @param {string} userId
+ * @returns {Object}
+ */
+function createTodo(text, userId) {
+  const todo = {
     id: nextId++,
-    text: req.body.text,
-    completed: false
+    text,
+    completed: false,
+    user_id: userId,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
   };
-  todos.push(newTodo);
-  res.status(201).json(newTodo);
+  todos.push(todo);
+  return todo;
+}
+
+/**
+ * Simulates: UPDATE todos SET completed = NOT completed, updated_at = NOW() WHERE id = $1 AND user_id = $2 RETURNING *
+ * @param {number} id
+ * @param {string} userId
+ * @returns {Object|null}
+ */
+function toggleTodoComplete(id, userId) {
+  const todo = findTodoByIdAndUserId(id, userId);
+  if (!todo) return null;
+  todo.completed = !todo.completed;
+  todo.updated_at = new Date().toISOString();
+  return todo;
+}
+
+/**
+ * Simulates: DELETE FROM todos WHERE id = $1 AND user_id = $2 RETURNING *
+ * @param {number} id
+ * @param {string} userId
+ * @returns {boolean}
+ */
+function deleteTodoByIdAndUserId(id, userId) {
+  const index = todos.findIndex((todo) => todo.id === id && todo.user_id === userId);
+  if (index === -1) return false;
+  todos.splice(index, 1);
+  return true;
+}
+
+// All todo routes require authentication
+router.use(authenticate);
+
+/**
+ * GET /api/todos
+ * Returns all todos for the authenticated user.
+ */
+router.get('/', (req, res) => {
+  const userTodos = findTodosByUserId(req.user.id);
+  res.json(userTodos);
 });
 
-router.put('/:id', (req, res) => {
-  const id = parseInt(req.params.id);
-  const todo = todos.find(t => t.id === id);
-  
-  if (todo) {
-    todo.completed = !todo.completed;
-    res.json(todo);
-  } else {
-    res.status(404).json({ error: 'Todo not found' });
-  }
+/**
+ * POST /api/todos
+ * Creates a new todo for the authenticated user.
+ */
+router.post('/', validateTodoCreate, (req, res) => {
+  const todo = createTodo(req.body.text, req.user.id);
+  res.status(201).json(todo);
 });
 
-router.delete('/:id', (req, res) => {
-  const id = parseInt(req.params.id);
-  const index = todos.findIndex(t => t.id === id);
-  
-  if (index !== -1) {
-    todos.splice(index, 1);
-    res.status(204).send();
-  } else {
-    res.status(404).json({ error: 'Todo not found' });
+/**
+ * PUT /api/todos/:id
+ * Toggles the completed status of a todo owned by the authenticated user.
+ */
+router.put('/:id', (req, res, next) => {
+  const id = parseInt(req.params.id, 10);
+  const todo = toggleTodoComplete(id, req.user.id);
+
+  if (!todo) {
+    return next(new NotFoundError('Todo not found'));
   }
+
+  res.json(todo);
+});
+
+/**
+ * DELETE /api/todos/:id
+ * Deletes a todo owned by the authenticated user.
+ */
+router.delete('/:id', (req, res, next) => {
+  const id = parseInt(req.params.id, 10);
+  const deleted = deleteTodoByIdAndUserId(id, req.user.id);
+
+  if (!deleted) {
+    return next(new NotFoundError('Todo not found'));
+  }
+
+  res.status(204).send();
 });
 
 module.exports = router;
