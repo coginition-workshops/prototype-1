@@ -1,33 +1,48 @@
-const logger = require('../utils/logger');
+/**
+ * Request logging middleware using winston.
+ * Logs every request with structured JSON format per CONVENTIONS.md.
+ * @module middleware/requestLogger
+ */
+
+const { v4: uuidv4 } = require('uuid');
+const logger = require('../config/logger');
 
 /**
- * Middleware to log incoming requests and outgoing responses.
- * Includes correlation ID, method, path, status code, and response time
- * per the logging format in CONVENTIONS.md.
+ * Assigns a correlationId to each request and logs request lifecycle.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
  */
-const requestLogger = (req, res, next) => {
+function requestLogger(req, res, next) {
+  const correlationId = req.headers['x-correlation-id'] || uuidv4();
+  req.correlationId = correlationId;
+  res.setHeader('X-Correlation-Id', correlationId);
+
   const startTime = Date.now();
 
   res.on('finish', () => {
     const responseTime = Date.now() - startTime;
     const logData = {
-      correlationId: req.correlationId,
+      message: 'Request processed',
+      correlationId,
       method: req.method,
       path: req.originalUrl,
       statusCode: res.statusCode,
       responseTime,
+      userAgent: req.get('user-agent'),
+      ip: req.ip,
     };
 
     if (res.statusCode >= 500) {
-      logger.error('Request failed', logData);
+      logger.error(logData);
     } else if (res.statusCode >= 400) {
-      logger.warn('Client error', logData);
+      logger.warn(logData);
     } else {
-      logger.info('Request processed', logData);
+      logger.info(logData);
     }
   });
 
   next();
-};
+}
 
-module.exports = requestLogger;
+module.exports = { requestLogger };
