@@ -132,4 +132,17 @@ router.delete('/:id', (req, res, next) => {
   res.status(204).send();
 });
 
+/**
+ * Reset in-memory store to default state (for testing).
+ */
+function resetStore() {
+  todos.length = 0;
+  todos.push(
+    { id: 1, text: 'Sample todo item', completed: false },
+    { id: 2, text: 'Another task', completed: true }
+  );
+  nextId = 3;
+}
+
 module.exports = router;
+module.exports.resetStore = resetStore;

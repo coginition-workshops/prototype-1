@@ -8,7 +8,35 @@
     "migrate": "node migrations/runner.js migrate",
     "migrate:rollback": "node migrations/runner.js rollback",
     "lint": "echo 'No linter configured yet'",
-    "test": "echo 'No tests configured yet'"
+    "test": "jest --forceExit --detectOpenHandles",
+    "test:coverage": "jest --forceExit --detectOpenHandles --coverage"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/../tests/unit"
+    ],
+    "moduleDirectories": [
+      "node_modules",
+      "<rootDir>/node_modules"
+    ],
+    "collectCoverageFrom": [
+      "server.js",
+      "routes/**/*.js"
+    ],
+    "coverageDirectory": "<rootDir>/../coverage",
+    "coverageReporters": [
+      "text",
+      "lcov"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "branches": 80,
+        "functions": 80,
+        "lines": 80,
+        "statements": 80
+      }
+    }
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -24,5 +52,9 @@
     "uuid": "^13.0.0",
     "winston": "^3.19.0",
     "xss": "^1.0.15"
+  },
+  "devDependencies": {
+    "jest": "^30.3.0",
+    "supertest": "^7.2.2"
   }
 }

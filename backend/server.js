@@ -156,6 +156,7 @@ app.use((req, res) => {
 app.use(errorHandler);
 
 // Start server
+/* istanbul ignore next */
 if (require.main === module) {
   app.listen(PORT, () => {
     logger.info({
