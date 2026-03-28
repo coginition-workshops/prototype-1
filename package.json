@@ -6,9 +6,16 @@
   "scripts": {
     "prepare": "husky",
     "lint": "cd backend && npm run lint",
-    "test": "cd backend && npm test"
+    "test": "cd backend && npm test",
+    "test:integration": "jest --config tests/integration/jest.config.js --runInBand",
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.js",
+    "test:smoke": "bash tests/smoke/smoke-test.sh"
   },
   "devDependencies": {
-    "husky": "^9.1.7"
+    "@playwright/test": "^1.42.0",
+    "husky": "^9.1.7",
+    "jest": "^29.7.0",
+    "jest-junit": "^16.0.0",
+    "supertest": "^6.3.4"
   }
 }
